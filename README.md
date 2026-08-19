@@ -1,0 +1,127 @@
+# Curso de SOLID da Alura
+
+## Conceitos
+
+### Coesão
+
+Coesão é um princípio onde as classes devem ter uma única responsabilidade, tudo dentro dela deve servir ao mesmo propósito. Por exemplo, uma classe `Pessoa` deve representar apenas os dados e comportamentos de uma pessoa e não misturar responsabilidades como persistência no banco de dados ou geração de relatórios.
+
+**Exemplo incorreto:**
+```php
+<?php
+
+class Pessoa {
+  public string $name = '';
+
+  public ?int $idade = null;
+
+  public ?string $telefone = null;
+
+  /**
+   * Esse método torna a classe não coesa, pois persistência não é responsabilidade de Pessoa
+   */
+  public function salvar(): void {
+    // Salvando seus dados no banco com PDO
+  }
+}
+
+```
+
+### Encapsulamento
+
+O encapsulamento é um dos pilares da Orientação a Objeto. A finalidade do encapsulamento, como o próprio nome diz, é encapsular (envolver) uma ação em um único lugar. Por exemplo, se temos um método responsável por retornar uma nota, não é responsabilidade da classe que está usando esse método saber quais valores, qual a regra ou como é feito o método encapsulado deve apenas retornar o resultado. Um bom exemplo disso é o botão de play: tanto em controles, vídeos e rádios eles têm a mesma função (iniciar uma música/vídeo), os programadores encapsularam toda a lógica de dar play em um único botão, e nós apenas sabemos que ele dá play, nada mais.
+
+**Exemplo incorreto:**
+```php
+<?php
+
+class ContaBancaria {
+  public float $saldo = 0;
+}
+
+$conta = new ContaBancaria();
+$conta->saldo = -500; // Estado inválido, qualquer um pode alterar o saldo diretamente
+```
+
+**Exemplo correto:**
+```php
+<?php
+
+class ContaBancaria {
+  private float $saldo;
+
+  public function __construct(float $saldoInicial) {
+    $this->saldo = $saldoInicial;
+  }
+
+  public function depositar(float $valor): void {
+    if ($valor <= 0) {
+      throw new InvalidArgumentException('O valor do depósito deve ser positivo.');
+    }
+    $this->saldo += $valor;
+  }
+
+  public function sacar(float $valor): void {
+    if ($valor > $this->saldo) {
+      throw new RuntimeException('Saldo insuficiente.');
+    }
+    $this->saldo -= $valor;
+  }
+
+  public function getSaldo(): float {
+    return $this->saldo;
+  }
+}
+```
+
+### Acoplamento
+
+Acoplamento é o grau de dependência entre classes. Quando uma classe conhece detalhes internos de outra ou a instancia diretamente, dizemos que há **alto acoplamento** — qualquer mudança em uma pode quebrar a outra. O objetivo é ter **baixo acoplamento**, onde as classes se comunicam por meio de abstrações (interfaces), sem depender de implementações concretas.
+
+**Exemplo incorreto (alto acoplamento):**
+```php
+<?php
+
+class MySQLConnection {
+  public function query(string $sql): array {
+    // executa query no MySQL
+  }
+}
+
+class UsuarioRepository {
+  private MySQLConnection $conexao;
+
+  public function __construct() {
+    $this->conexao = new MySQLConnection(); // acoplado à implementação concreta
+  }
+
+  public function buscarTodos(): array {
+    return $this->conexao->query('SELECT * FROM usuarios');
+  }
+}
+```
+
+**Exemplo correto (baixo acoplamento):**
+```php
+<?php
+
+interface DatabaseConnection {
+  public function query(string $sql): array;
+}
+
+class MySQLConnection implements DatabaseConnection {
+  public function query(string $sql): array {
+    // executa query no MySQL
+  }
+}
+
+class UsuarioRepository {
+  public function __construct(
+    private DatabaseConnection $conexao // depende da abstração, não da implementação
+  ) {}
+
+  public function buscarTodos(): array {
+    return $this->conexao->query('SELECT * FROM usuarios');
+  }
+}
+```
