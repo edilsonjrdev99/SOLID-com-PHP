@@ -1,5 +1,9 @@
 # Curso de SOLID da Alura
 
+Anotações sobre o curso de SOLID em PHP da Alura.
+
+SOLID é um conjunto de cinco princípios de design orientado a objetos que tornam o código mais fácil de manter, estender e testar. O acrônimo representa: **S**ingle Responsibility, **O**pen/Closed, **L**iskov Substitution, **I**nterface Segregation e **D**ependency Inversion.
+
 ## Conceitos
 
 ### Coesão
@@ -124,4 +128,41 @@ class UsuarioRepository {
     return $this->conexao->query('SELECT * FROM usuarios');
   }
 }
+```
+
+## Ferramentas
+
+### PHP Depend
+
+Analisa o código e gera métricas de acoplamento, coesão e instabilidade.
+
+```bash
+composer require --dev pdepend/pdepend
+./vendor/bin/pdepend --summary-xml=summary.xml src/
+```
+
+Principais métricas geradas:
+
+| Métrica | Descrição |
+|---|---|
+| **Ce** (Efferent Coupling) | Quantas classes externas esta classe depende |
+| **Ca** (Afferent Coupling) | Quantas classes dependem desta |
+| **Instabilidade** | `Ce / (Ce + Ca)` — próximo de 1 indica classe instável |
+
+### Deptrac
+
+Impõe regras de dependência entre camadas da aplicação. Útil para garantir que, por exemplo, Controllers não dependam diretamente de Repositories.
+
+```bash
+composer require --dev qossmic/deptrac
+./vendor/bin/deptrac analyse
+```
+
+### PHPMetrics
+
+Gera um relatório HTML visual com gráficos de acoplamento, coesão e complexidade ciclomática.
+
+```bash
+composer require --dev phpmetrics/phpmetrics
+./vendor/bin/phpmetrics --report-html=report/ src/
 ```
