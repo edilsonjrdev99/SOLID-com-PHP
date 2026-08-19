@@ -130,6 +130,69 @@ class UsuarioRepository {
 }
 ```
 
+## Princípios SOLID
+
+### S — Single Responsibility Principle (SRP)
+
+Uma classe deve ter apenas um motivo para mudar, ou seja, uma única responsabilidade. Se uma classe precisa ser alterada por dois motivos diferentes (ex: mudança de regra de negócio e mudança de banco de dados), ela tem mais de uma responsabilidade e fere o SRP.
+
+**Exemplo incorreto:**
+```php
+<?php
+
+class Pedido {
+  private array $itens;
+
+  public function calcularTotal(): float {
+    return array_sum(array_column($this->itens, 'preco'));
+  }
+
+  public function enviarEmailConfirmacao(): void {
+    // envia e-mail — responsabilidade de comunicação
+  }
+
+  public function salvar(): void {
+    // persiste no banco — responsabilidade de persistência
+  }
+}
+```
+
+**Exemplo correto:**
+```php
+<?php
+
+class Pedido {
+  public function __construct(
+    private array $itens
+  ) {}
+
+  public function calcularTotal(): float {
+    return array_sum(array_column($this->itens, 'preco'));
+  }
+}
+
+class EmailService {
+  public function enviarConfirmacao(Pedido $pedido): void {
+    // envia e-mail de confirmação do pedido
+  }
+}
+
+class PedidoRepository {
+  public function __construct(
+    private DatabaseConnection $conexao
+  ) {}
+
+  public function salvar(Pedido $pedido): void {
+    // persiste o pedido no banco
+  }
+}
+```
+
+Agora cada classe tem apenas um motivo para mudar:
+- `Pedido` muda se a regra de cálculo mudar.
+- `EmailService` muda se a forma de enviar e-mail mudar.
+- `PedidoRepository` muda se a forma de persistir mudar.
+
 ## Ferramentas
 
 ### PHP Depend
