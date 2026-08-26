@@ -254,6 +254,98 @@ class CalculadoraDesconto {
 
 Agora para adicionar um novo tipo de desconto (ex: `DescontoEstudante`), basta criar uma nova classe que implementa `Desconto` — sem modificar `CalculadoraDesconto` ou qualquer outro código existente.
 
+### L — Liskov Substitution Principle (LSP)
+
+Se uma classe `S` é subtipo de `T`, então objetos do tipo `T` devem poder ser substituídos por objetos do tipo `S` sem quebrar o comportamento esperado do programa. Em outras palavras: **uma subclasse deve honrar o contrato da classe pai** — não apenas a assinatura dos métodos, mas também o comportamento e as pré/pós-condições.
+
+O exemplo clássico é o par **Quadrado/Retângulo**. Matematicamente todo quadrado é um retângulo, então parece natural fazer `Quadrado extends Retangulo`. Mas isso viola o LSP:
+
+**Exemplo incorreto:**
+```php
+<?php
+
+class Retangulo {
+  protected float $largura;
+  protected float $altura;
+
+  public function setLargura(float $largura): void {
+    $this->largura = $largura;
+  }
+
+  public function setAltura(float $altura): void {
+    $this->altura = $altura;
+  }
+
+  public function calcularArea(): float {
+    return $this->largura * $this->altura;
+  }
+}
+
+class Quadrado extends Retangulo {
+  // Quadrado sobrescreve os setters para manter todos os lados iguais
+  public function setLargura(float $largura): void {
+    $this->largura = $largura;
+    $this->altura = $largura;
+  }
+
+  public function setAltura(float $altura): void {
+    $this->altura = $altura;
+    $this->largura = $altura;
+  }
+}
+
+// Código que espera um Retangulo...
+function imprimirArea(Retangulo $forma): void {
+  $forma->setLargura(5);
+  $forma->setAltura(3);
+  echo $forma->calcularArea(); // Espera 15, mas com Quadrado imprime 9
+}
+
+imprimirArea(new Retangulo()); // 15 
+imprimirArea(new Quadrado());  // 9 — comportamento inesperado
+```
+
+O problema: `Quadrado` altera o comportamento dos setters da classe pai — ao definir a altura, também muda a largura. Quem usa um `Retangulo` não espera esse efeito colateral, então `Quadrado` **não pode substituir** `Retangulo` com segurança.
+
+**Exemplo correto:**
+```php
+<?php
+
+interface Forma {
+  public function calcularArea(): float;
+}
+
+class Retangulo implements Forma {
+  public function __construct(
+    private float $largura,
+    private float $altura
+  ) {}
+
+  public function calcularArea(): float {
+    return $this->largura * $this->altura;
+  }
+}
+
+class Quadrado implements Forma {
+  public function __construct(
+    private float $lado
+  ) {}
+
+  public function calcularArea(): float {
+    return $this->lado * $this->lado;
+  }
+}
+
+function imprimirArea(Forma $forma): void {
+  echo $forma->calcularArea();
+}
+
+imprimirArea(new Retangulo(5, 3)); // 15
+imprimirArea(new Quadrado(4));     // 16
+```
+
+Agora `Retangulo` e `Quadrado` são tipos independentes que respeitam o mesmo contrato (`Forma`). Qualquer `Forma` pode ser passada para `imprimirArea` sem surpresas, o LSP é respeitado.
+
 ## Ferramentas
 
 ### PHP Depend
