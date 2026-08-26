@@ -193,6 +193,67 @@ Agora cada classe tem apenas um motivo para mudar:
 - `EmailService` muda se a forma de enviar e-mail mudar.
 - `PedidoRepository` muda se a forma de persistir mudar.
 
+### O — Open/Closed Principle (OCP)
+
+Uma classe deve estar **aberta para extensão**, mas **fechada para modificação**. Ou seja, ao adicionar um novo comportamento, você cria código novo em vez de alterar o código que já funciona — evitando introduzir bugs em partes já testadas e estáveis do sistema. Isso é alcançado com abstrações (interfaces/classes abstratas) e polimorfismo.
+
+**Exemplo incorreto:**
+```php
+<?php
+
+class CalculadoraDesconto {
+  public function calcular(string $tipoCliente, float $valor): float {
+    if ($tipoCliente === 'vip') {
+      return $valor * 0.80; // 20% de desconto
+    } elseif ($tipoCliente === 'fidelidade') {
+      return $valor * 0.90; // 10% de desconto
+    }
+
+    return $valor; // sem desconto
+    // Para adicionar um novo tipo, é preciso modificar esta classe
+  }
+}
+```
+
+**Exemplo correto:**
+```php
+<?php
+
+interface Desconto {
+  public function aplicar(float $valor): float;
+}
+
+class DescontoVip implements Desconto {
+  public function aplicar(float $valor): float {
+    return $valor * 0.80; // 20% de desconto
+  }
+}
+
+class DescontoFidelidade implements Desconto {
+  public function aplicar(float $valor): float {
+    return $valor * 0.90; // 10% de desconto
+  }
+}
+
+class SemDesconto implements Desconto {
+  public function aplicar(float $valor): float {
+    return $valor;
+  }
+}
+
+class CalculadoraDesconto {
+  public function __construct(
+    private Desconto $desconto
+  ) {}
+
+  public function calcular(float $valor): float {
+    return $this->desconto->aplicar($valor);
+  }
+}
+```
+
+Agora para adicionar um novo tipo de desconto (ex: `DescontoEstudante`), basta criar uma nova classe que implementa `Desconto` — sem modificar `CalculadoraDesconto` ou qualquer outro código existente.
+
 ## Ferramentas
 
 ### PHP Depend
