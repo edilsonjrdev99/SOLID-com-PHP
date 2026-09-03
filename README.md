@@ -346,6 +346,79 @@ imprimirArea(new Quadrado(4));     // 16
 
 Agora `Retangulo` e `Quadrado` são tipos independentes que respeitam o mesmo contrato (`Forma`). Qualquer `Forma` pode ser passada para `imprimirArea` sem surpresas, o LSP é respeitado.
 
+### I — Interface Segregation Principle (ISP)
+
+Nenhuma classe deve ser forçada a implementar métodos que ela não usa. Em vez de uma interface grande e genérica, prefira várias interfaces menores e específicas para cada necessidade.
+
+O exemplo clássico é a **impressora multifuncional**: uma interface única com `imprimir`, `escanear` e `enviarFax` faz sentido para o equipamento completo, mas uma impressora simples não escaneia nem envia fax — e não deveria ser obrigada a implementar esses métodos.
+
+**Exemplo incorreto:**
+```php
+<?php
+
+interface Impressora {
+  public function imprimir(string $documento): void;
+  public function escanear(string $documento): string;
+  public function enviarFax(string $documento, string $numero): void;
+}
+
+// Impressora simples é forçada a implementar métodos que não fazem sentido para ela
+class ImpressoraSimples implements Impressora {
+  public function imprimir(string $documento): void {
+    // imprime normalmente
+  }
+
+  public function escanear(string $documento): string {
+    throw new RuntimeException('Esta impressora não escaneia.'); // implementação forçada e inútil
+  }
+
+  public function enviarFax(string $documento, string $numero): void {
+    throw new RuntimeException('Esta impressora não envia fax.'); // idem
+  }
+}
+```
+
+**Exemplo correto:**
+```php
+<?php
+
+interface Imprimivel {
+  public function imprimir(string $documento): void;
+}
+
+interface Escaneavel {
+  public function escanear(string $documento): string;
+}
+
+interface Faxavel {
+  public function enviarFax(string $documento, string $numero): void;
+}
+
+// Impressora simples implementa apenas o que sabe fazer
+class ImpressoraSimples implements Imprimivel {
+  public function imprimir(string $documento): void {
+    // imprime normalmente
+  }
+}
+
+// Impressora multifuncional implementa tudo que é capaz de fazer
+class ImpressoraMultifuncional implements Imprimivel, Escaneavel, Faxavel {
+  public function imprimir(string $documento): void {
+    // imprime
+  }
+
+  public function escanear(string $documento): string {
+    // escaneia e retorna o conteúdo
+  }
+
+  public function enviarFax(string $documento, string $numero): void {
+    // envia fax
+  }
+}
+```
+
+Cada classe implementa exatamente o que precisa. Quem depende de `Imprimivel` não sabe nem precisa saber se o objeto também escaneia ou não — e nunca vai se deparar com um método que lança exceção por não ser suportado.
+
 ### D — Dependency Inversion Principle (DIP)
 
 Módulos de alto nível não devem depender de módulos de baixo nível. Ambos devem depender de **abstrações**. E abstrações não devem depender de detalhes — os detalhes é que devem depender das abstrações.
