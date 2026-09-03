@@ -346,6 +346,82 @@ imprimirArea(new Quadrado(4));     // 16
 
 Agora `Retangulo` e `Quadrado` são tipos independentes que respeitam o mesmo contrato (`Forma`). Qualquer `Forma` pode ser passada para `imprimirArea` sem surpresas, o LSP é respeitado.
 
+### D — Dependency Inversion Principle (DIP)
+
+Módulos de alto nível não devem depender de módulos de baixo nível. Ambos devem depender de **abstrações**. E abstrações não devem depender de detalhes — os detalhes é que devem depender das abstrações.
+
+A analogia clássica é a **tomada elétrica**: em vez de soldar o fio do seu aparelho diretamente na fiação da parede (acoplamento concreto), você usa uma tomada — um contrato padronizado. Qualquer aparelho com o plugue certo funciona em qualquer tomada compatível, sem precisar conhecer os detalhes da instalação elétrica.
+
+**Exemplo incorreto:**
+```php
+<?php
+
+// Módulo de baixo nível
+class MySQLNotificacaoRepository {
+  public function salvar(string $mensagem): void {
+    // persiste notificação no MySQL
+  }
+}
+
+// Módulo de alto nível dependendo diretamente da implementação concreta (fio soldado na parede)
+class NotificacaoService {
+  private MySQLNotificacaoRepository $repository;
+
+  public function __construct() {
+    $this->repository = new MySQLNotificacaoRepository();
+  }
+
+  public function notificar(string $mensagem): void {
+    $this->repository->salvar($mensagem);
+  }
+}
+```
+
+O problema: se quisermos trocar MySQL por outro banco, ou usar um repositório em memória nos testes, precisamos abrir e modificar `NotificacaoService`.
+
+**Exemplo correto:**
+```php
+<?php
+
+// Abstração (a "tomada")
+interface NotificacaoRepository {
+  public function salvar(string $mensagem): void;
+}
+
+// Implementações concretas (os "aparelhos com plugue")
+class MySQLNotificacaoRepository implements NotificacaoRepository {
+  public function salvar(string $mensagem): void {
+    // persiste notificação no MySQL
+  }
+}
+
+class RedisNotificacaoRepository implements NotificacaoRepository {
+  public function salvar(string $mensagem): void {
+    // persiste notificação no Redis
+  }
+}
+
+// Módulo de alto nível depende da abstração, não da implementação
+class NotificacaoService {
+  public function __construct(
+    private NotificacaoRepository $repository // "encaixa o plugue na tomada"
+  ) {}
+
+  public function notificar(string $mensagem): void {
+    $this->repository->salvar($mensagem);
+  }
+}
+
+// A dependência concreta é decidida fora da classe (no ponto de composição)
+$service = new NotificacaoService(new MySQLNotificacaoRepository());
+$service = new NotificacaoService(new RedisNotificacaoRepository()); // troca sem tocar no Service
+```
+
+Agora `NotificacaoService` não sabe nem se importa qual banco está por trás. Basta que a implementação honre o contrato `NotificacaoRepository`. Isso torna o código:
+- **Testável**: nos testes, injeta-se um repositório em memória sem tocar no banco.
+- **Flexível**: trocar a implementação é só passar outro objeto na construção.
+- **Estável**: o módulo de alto nível nunca muda por causa de detalhes de infraestrutura.
+
 ## Ferramentas
 
 ### PHP Depend
